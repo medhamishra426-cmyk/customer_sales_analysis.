@@ -1,0 +1,262 @@
+# Customer Sales Analysis: Step-by-Step Report
+
+**Author:** Medha Mishra
+**Tools:** Python 3, pandas, matplotlib, seaborn (Google Colab)
+**Datasets:** `sales_data.csv` (100 transactions, January 1 to April 9, 2024) and `customer_data.csv` (500 customers)
+
+---
+
+## Step 1: Problem Definition
+
+The goal of this project is to analyze customer purchasing patterns, identify top customers, and build a sales performance dashboard. The analysis answers five questions:
+
+1. Who are our most valuable customers?
+2. Which products sell best?
+3. Which regions have the highest sales?
+4. What are the seasonal trends?
+5. How can we improve customer retention?
+
+---
+
+## Step 2: Environment Setup
+
+The analysis was run in Google Colab, which includes pandas, matplotlib, and seaborn. No installation was required. For local runs, the project includes `requirements.txt` with the minimum versions:
+
+- pandas 2.0 or later
+- matplotlib 3.7 or later
+- seaborn 0.12 or later
+- openpyxl 3.1 or later
+
+---
+
+## Step 3: Data Collection and Upload
+
+Both CSV files were uploaded to the Colab session using `files.upload()`. Colab renamed the files on upload: `sales_data__1_.csv` became `sales_data (1).csv`, and `customer_churn.csv` kept its name. Filenames in the code were updated to match.
+
+---
+
+## Step 4: Library Import and Configuration
+
+The following libraries were imported: `pandas` for data manipulation, `matplotlib.pyplot` for plotting, and `seaborn` for statistical charts. The seaborn whitegrid theme was applied so all charts share a consistent style.
+
+---
+
+## Step 5: Data Loading
+
+The sales file was loaded with `pd.read_csv`, and the Date column was parsed as datetime so that month and weekday operations would work. The churn file was loaded without date parsing.
+
+| Dataset | Rows | Columns |
+|---|---|---|
+| Sales | 100 | 7 (Date, Product, Quantity, Price, Customer_ID, Region, Total_Sales) |
+| Churn | 500 | 9 (CustomerID, Tenure, MonthlyCharges, TotalCharges, Contract, PaymentMethod, PaperlessBilling, SeniorCitizen, Churn) |
+
+---
+
+## Step 6: Data Validation
+
+Before any analysis, the data was checked for quality issues.
+
+**Missing values.** Both files were checked column by column. Result: 0 missing values in all columns of both files.
+
+**Arithmetic consistency.** Total_Sales was compared to Quantity × Price on every row. Result: 0 mismatches. The totals are internally consistent.
+
+**Identifier uniqueness.** All 100 Customer_IDs in the sales file are unique, so each customer appears exactly once.
+
+**Customer ID overlap.** The customer IDs in the two files use different formats: `CUST001` to `CUST100` in sales, and `C00001` to `C00500` in churn. This was tested in Step 11, and no IDs matched.
+
+---
+
+## Step 7: Data Cleaning
+
+**Duplicate removal.** `drop_duplicates()` was applied to the sales data. It removed 0 rows, which is expected because every Customer_ID is unique.
+
+**Date handling.** The Date column was already converted to datetime in Step 5, so no further conversion was needed.
+
+---
+
+## Step 8: Feature Engineering
+
+New columns were created to support the analysis:
+
+- **Month:** Each date was converted to a year-month period (for example, 2024-01) for monthly grouping.
+- **Day_of_Week:** The weekday name was extracted from each date.
+- **Price_Band:** Each unit price was assigned to one of three bands: Low (0 to 15,000), Mid (15,000 to 30,000), or High (30,000 to 50,000).
+- **Lifetime_Value_Est (churn file):** Calculated as MonthlyCharges × Tenure. This is a rough estimate of revenue per customer and has not been validated.
+
+---
+
+## Step 9: Customer Analysis
+
+Sales were grouped by Customer_ID and summarized with three measures: number of orders, total revenue, and average order value. Customers were ranked by revenue, and the top 10 were selected.
+
+**Findings:**
+- Each of the top 10 customers placed one order.
+- Revenue ranged from 304,465 to 373,932 among the top 10.
+- The highest-value customer is CUST016 with 373,932.
+- The average order value across all transactions is 123,650.
+
+---
+
+## Step 10: Regional and Product Analysis
+
+Sales were grouped by Region and by Product.
+
+**Region results:**
+
+| Region | Orders | Total revenue | Average order value |
+|---|---|---|---|
+| North | 28 | 3,983,635 | 142,273 |
+| South | 27 | 3,737,852 | 138,439 |
+| East | 19 | 2,519,639 | 132,613 |
+| West | 26 | 2,123,922 | 81,689 |
+
+North generated the most revenue. West generated the least and has the lowest average order value.
+
+**Product results:**
+
+| Product | Units sold | Total revenue |
+|---|---|---|
+| Laptop | 136 | 3,889,210 |
+| Tablet | 127 | 2,884,340 |
+| Phone | 101 | 2,859,394 |
+| Headphones | 48 | 1,384,033 |
+| Monitor | 66 | 1,348,071 |
+
+Laptops generated the most revenue. Headphones and monitors generated the least.
+
+---
+
+## Step 11: Monthly Sales Trend
+
+Sales were grouped by the Month column.
+
+| Month | Revenue |
+|---|---|
+| January 2024 | 4,120,524 |
+| February 2024 | 2,656,050 |
+| March 2024 | 4,485,006 |
+| April 2024 (1 to 9 only) | 1,103,468 |
+
+March was the strongest month. April covers only nine days, so it is not comparable to the full months and should not be read as a decline.
+
+---
+
+## Step 12: Pivot Table Analysis
+
+A pivot table was built with Region as rows, Product as columns, and total Total_Sales as values.
+
+| Region | Headphones | Laptop | Monitor | Phone | Tablet |
+|---|---|---|---|---|---|
+| East | 288,361 | 221,946 | 642,870 | 506,828 | 859,634 |
+| North | 107,091 | 1,798,206 | 397,100 | 489,284 | 1,191,954 |
+| South | 512,168 | 1,373,120 | 39,924 | 1,471,428 | 341,212 |
+| West | 476,413 | 495,938 | 268,177 | 391,854 | 491,540 |
+
+Each region has a distinct profile. North is led by laptops and tablets, South by phones and laptops, and East by tablets and monitors. West has the most evenly distributed mix. A heatmap of this table was generated in Step 15.
+
+---
+
+## Step 13: Merge Attempt
+
+A left join was performed between the sales and churn data on Customer_ID and CustomerID.
+
+**Result:** 0 of 100 sales rows matched a churn record.
+
+This confirms that the two datasets describe different customer populations. The combined analysis required by the original task could not be completed with these files. The analysis therefore treats the two datasets separately. The task page link (bit.ly/customer-sales-data) should be checked for a matching customer file.
+
+---
+
+## Step 14: Churn Analysis
+
+Churn was analyzed using the customer file alone. The overall churn rate is 10.6% (53 churned out of 500).
+
+**By contract type:**
+
+| Contract | Customers | Churn rate |
+|---|---|---|
+| Month-to-month | 170 | 20.6% |
+| Two-year | 144 | 6.9% |
+| One-year | 186 | 4.3% |
+
+**By payment method:**
+
+| Payment method | Customers | Churn rate |
+|---|---|---|
+| Credit card | 178 | 13.5% |
+| Electronic check | 163 | 11.0% |
+| Bank transfer | 159 | 6.9% |
+
+Month-to-month contracts churn at nearly five times the rate of one-year contracts. Customers paying by credit card or electronic check churn at roughly double the rate of bank transfer customers.
+
+---
+
+## Step 15: Visualization
+
+Five charts were produced:
+
+1. **Monthly revenue** (bar chart): shows the January to April trend.
+2. **Revenue by region** (horizontal bar chart): shows North as the highest and West as the lowest.
+3. **Revenue share by product** (pie chart): shows Laptops at roughly 31% of revenue.
+4. **Region × Product revenue** (heatmap): shows the concentration of demand described in Step 12.
+5. **Churn rate by contract type** (bar chart): shows the gap between month-to-month and longer contracts.
+
+---
+
+## Step 16: Summary Statistics
+
+| Metric | Value |
+|---|---|
+| Total revenue | 12,365,048 |
+| Unique customers | 100 |
+| Average order value | 123,650 |
+| Date range | January 1 to April 9, 2024 |
+| Top region | North |
+| Top product | Laptop |
+| Overall churn rate | 10.6% |
+
+---
+
+## Step 17: Verification of Results
+
+The following reconciliations confirm that the summaries are internally consistent:
+
+- Region totals sum to 12,365,048.
+- Product totals sum to 12,365,048.
+- Monthly totals sum to 12,365,048.
+
+All three totals match the overall revenue, so no rows were lost or double-counted during aggregation.
+
+---
+
+## Step 18: Limitations
+
+1. **No merge is possible.** The customer IDs do not overlap, so sales and churn cannot be analyzed together.
+2. **Short time period.** The sales cover 3.3 months, which is too short to measure seasonality reliably.
+3. **No repeat purchases.** Each customer appears once, so retention and cross-selling cannot be measured from sales data.
+4. **Possible synthetic data.** Unit prices differ across rows for the same product, which suggests the data may not reflect real pricing.
+5. **Estimated metric.** Lifetime value (MonthlyCharges × Tenure) is an approximation and has not been validated.
+
+---
+
+## Step 19: Recommendations
+
+1. **Move month-to-month customers to longer contracts.** The churn gap between 20.6% and 4.3% suggests that a modest incentive to switch would likely pay back.
+2. **Encourage automatic bank transfer payments.** This payment method has the lowest churn of the three options analyzed.
+3. **Focus inventory and marketing on laptops in North and phones in South**, where demand is concentrated.
+4. **Investigate low average order value in West** before deciding whether to invest there. Possible causes include pricing, product mix, or customer profile.
+5. **Collect repeat-purchase data.** This is the most important gap to close, since retention cannot be measured without it.
+
+---
+
+## Step 20: Next Steps
+
+1. Obtain a customer dataset whose IDs match the sales data, starting with the task page link.
+2. Extend the sales period to at least 12 months to assess seasonality.
+3. Confirm whether unit prices reflect actual pricing before using revenue figures for business decisions.
+4. Add a repeat-purchase dataset to measure retention directly.
+
+---
+
+## Conclusion
+
+The analysis completed all 20 steps and produced verified summaries of sales by customer, region, product, and month, along with a churn analysis of 500 customers. North, laptops, and month-to-month churn are the clearest findings. The main constraint is that the sales and churn datasets cannot be linked, which limits the analysis to two separate views. Resolving this with a matching customer file is the most important next step.
